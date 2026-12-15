@@ -64,7 +64,7 @@ jtime m -m 2
 
 # Use cached data
 jtime m --cache
-jtim m -c
+jtime m -c
 ```
 
 ### View weekly logs
@@ -126,8 +126,8 @@ Set up or view your Jira configuration:
 # View current configuration
 jtime config
 
-# Set Jira URL
-jtime config --url https://your-company.atlassian.net
+# Set Jira host (without https://)
+jtime config --url jira.your-company.com
 
 # Set Jira API token
 jtime config --token your-api-token
@@ -150,7 +150,7 @@ Example configuration:
 
 ```json
 {
-  "jira_url": "https://your-company.atlassian.net",
+  "jira_url": "jira.your-company.com",
   "jira_token": "your-jira-api-token",
   "show_weekends": false,
   "work_hours_per_day": 8.0,
@@ -162,7 +162,7 @@ Example configuration:
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `jira_url` | string | — | Your Jira instance URL |
+| `jira_url` | string | — | Jira host without `https://` (e.g. `jira.your-company.com`) |
 | `jira_token` | string | — | Personal Access Token for Jira |
 | `show_weekends` | bool | `false` | Show Saturday and Sunday in calendar |
 | `work_hours_per_day` | number | `8.0` | Number of working hours per day used to calculate remaining/overtime |

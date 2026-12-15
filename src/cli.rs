@@ -16,132 +16,151 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Commands {
-    /// (Alias: l)
-    /// Log time for a task
-    /// Example: jtime log XX-1234 --day 2 --time 1h30m
-    /// Default day is today
-    /// Default time is 8h
-    #[clap(alias = "l")]
+    /// Log time for a task (alias: l)
+    ///
+    /// Without a task you pick one from the tasks assigned to you.
+    ///
+    /// Examples:
+    ///   jtime log XX-1234                 8h today
+    ///   jtime log XX-1234 2 1h30m         1h30m on the 2nd of this month
+    ///   jtime log XX-1234 2-5 4h          4h on each workday from the 2nd to the 5th
+    ///   jtime log XX-1234 -d yesterday -y without confirmation
+    #[command(alias = "l", verbatim_doc_comment)]
     Log {
-        /// Task identifier (eg. XX-1234)
+        /// Task key, e.g. XX-1234 [default: pick from your tasks]
         #[arg(add = ArgValueCandidates::new(completion::tasks))]
         task: Option<String>,
 
-        /// Day in this monh (eg. 2 or multiple days 2-5)
-        /// Default is current day
-        /// Example: 2
+        /// Day(s) of the current month: 2, 2-5, today, yesterday or DD-MM-YYYY [default: today]
         #[arg(add = ArgValueCompleter::new(completion::days))]
         day: Option<String>,
 
-        /// Time spent (e.g. 1h30m)
-        /// Default is 8h (asked interactively when the task is picked from the list)
+        /// Time spent, e.g. 1h30m [default: 8h]
         #[arg(add = ArgValueCandidates::new(completion::times))]
         time: Option<String>,
 
-        /// Comment for worklog (e.g. retro)
+        /// Worklog comment, e.g. retro
         #[arg(add = ArgValueCandidates::new(completion::comments))]
         comment: Option<String>,
 
         /// Skip confirmation
-        #[clap(long, default_value_t = false)]
+        #[arg(short, long)]
         yes: bool,
 
-        /// Task but can be provided as option
+        /// Same as DAY, as an option
         #[arg(short = 'd', long = "day", value_name = "DAY", add = ArgValueCompleter::new(completion::days))]
         option_day: Option<String>,
 
-        /// Task but can be provided as option
+        /// Same as TIME, as an option
         #[arg(short = 't', long = "time", value_name = "TIME", add = ArgValueCandidates::new(completion::times))]
         option_time: Option<String>,
 
-        /// Comment but can be provided as option
+        /// Same as COMMENT, as an option
         #[arg(short = 'c', long = "comment", value_name = "COMMENT", add = ArgValueCandidates::new(completion::comments))]
         option_comment: Option<String>,
     },
 
-    /// (Alias: m)
-    /// List monthly time logs
-    /// Get for Febuary: jtime m --month 2
-    /// Example: jtime m --cache
-    #[clap(alias = "m")]
+    /// Show your monthly time logs (alias: m)
+    ///
+    /// Examples:
+    ///   jtime month              current month
+    ///   jtime month -m 2         February
+    ///   jtime month --cache      use cached data
+    #[command(alias = "m", verbatim_doc_comment)]
     Month {
         /// Use cached data
-        #[clap(long, default_value_t = false)]
+        #[arg(short, long)]
         cache: bool,
 
-        /// Month number (1-12)
-        /// Default is current month
-        /// Example: 2
-        #[clap(short, long, add = ArgValueCandidates::new(completion::months))]
+        /// Month number, 1-12 [default: current month]
+        #[arg(short, long, add = ArgValueCandidates::new(completion::months))]
         month: Option<u32>,
     },
 
-    /// (Alias: p)
-    /// Peek at another user's monthly time logs
-    /// Example: jtime peek jan.kowalski --month 2
-    #[clap(alias = "p")]
+    /// Show another user's monthly time logs (alias: p)
+    ///
+    /// Examples:
+    ///   jtime peek jan.kowalski
+    ///   jtime peek jan.kowalski -m 2
+    #[command(alias = "p", verbatim_doc_comment)]
     Peek {
-        /// Jira username (eg. jan.kowalski)
+        /// Jira username, e.g. jan.kowalski
         #[arg(add = ArgValueCompleter::new(completion::users))]
         user: String,
 
-        /// Month number (1-12)
-        /// Default is current month
-        #[clap(short, long, add = ArgValueCandidates::new(completion::months))]
+        /// Month number, 1-12 [default: current month]
+        #[arg(short, long, add = ArgValueCandidates::new(completion::months))]
         month: Option<u32>,
     },
 
-    /// (Alias: w)
-    /// List weekly time logs
-    /// Example: jtime week
-    #[clap(alias = "w")]
+    /// Show your weekly time logs (alias: w)
+    ///
+    /// Examples:
+    ///   jtime week               current week
+    ///   jtime week -p            previous week
+    ///   jtime week -c            use cached data
+    #[command(alias = "w", verbatim_doc_comment)]
     Week {
         /// Use cached data
-        #[clap(long, short, default_value_t = false)]
+        #[arg(short, long)]
         cache: bool,
 
-        /// Previous week
-        #[clap(long, short, default_value_t = false)]
+        /// Show the previous week
+        #[arg(short, long)]
         prev: bool,
     },
 
-    /// (Alias: c)
-    /// Show or set configuration
-    /// Example: jtime config --url https://jira.com --token 123
-    #[clap(alias = "c")]
+    /// Show or change the configuration (alias: c)
+    ///
+    /// Without options prints the current configuration.
+    ///
+    /// Examples:
+    ///   jtime config --url jira.example.com --token <TOKEN>
+    ///   jtime config --nager-country-code DE
+    ///   jtime config --work-hours-per-day 7.5
+    #[command(alias = "c", verbatim_doc_comment)]
     Config {
-        /// Jira URL
-        #[clap(long, add = ArgValueCandidates::new(completion::jira_urls))]
+        /// Jira host, e.g. jira.example.com
+        #[arg(long, add = ArgValueCandidates::new(completion::jira_urls))]
         url: Option<String>,
 
-        /// Jira token
-        #[clap(long)]
+        /// Jira personal access token
+        #[arg(long)]
         token: Option<String>,
 
-        /// Nager url
-        #[clap(long, add = ArgValueCandidates::new(completion::nager_urls))]
+        /// Nager.Date API URL used for public holidays (no value resets to default)
+        #[arg(long, add = ArgValueCandidates::new(completion::nager_urls))]
         nager_url: Option<Option<String>>,
 
-        /// Country code for nager
-        #[clap(long, add = ArgValueCandidates::new(completion::country_codes))]
+        /// Country code for public holidays, e.g. PL (no value resets to default)
+        #[arg(long, add = ArgValueCandidates::new(completion::country_codes))]
         nager_country_code: Option<Option<String>>,
 
-        /// Show weekends
-        #[clap(long)]
+        /// Show Saturday and Sunday in calendars
+        #[arg(long)]
         show_weekends: Option<bool>,
 
-        /// Work hours per day (default: 8.0)
-        #[clap(long, add = ArgValueCandidates::new(completion::work_hours))]
+        /// Working hours per day, used for remaining/overtime [default: 8]
+        #[arg(long, add = ArgValueCandidates::new(completion::work_hours))]
         work_hours_per_day: Option<f32>,
 
-        /// Show remaining time per day in calendar (default: true)
-        #[clap(long)]
+        /// Show remaining time per day in calendars [default: true]
+        #[arg(long)]
         show_remaining_per_day: Option<bool>,
     },
 
-    /// (Alias: u)
-    /// Update JTime to the latest version
-    /// Example: jtime update
-    #[clap(alias = "u")]
+    /// Update jtime to the latest version (alias: u)
+    #[command(alias = "u")]
     Update,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::CommandFactory;
+
+    #[test]
+    fn cli_definition_is_valid() {
+        Cli::command().debug_assert();
+    }
 }
