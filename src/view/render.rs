@@ -219,3 +219,86 @@ fn render_cell(
         .cell()
         .justify(Justify::Center)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::models::WorkLog;
+    use chrono::{TimeZone, Utc};
+
+    fn log(d: u32, task: &str, spent: &str) -> WorkLog {
+        WorkLog {
+            day: Utc.with_ymd_and_hms(2025, 3, d, 9, 0, 0).unwrap(),
+            task: task.to_string(),
+            time_spent: spent.to_string(),
+        }
+    }
+
+    fn config(show_weekends: bool) -> Config {
+        Config {
+            jira_url: String::new(),
+            jira_token: String::new(),
+            nager_url: None,
+            nager_country_code: None,
+            show_weekends,
+            work_hours_per_day: 8.0,
+            show_remaining_per_day: true,
+        }
+    }
+
+    fn render_week(show_weekends: bool) -> String {
+        let tasks = vec![
+            log(3, "PROJ-1", "1d"),
+            log(4, "PROJ-2", "4h"),
+            log(4, "PROJ-3", "2h 30m"),
+            log(5, "LONGPROJECT-12345", "6h"),
+            log(5, "X-1", "3h"),
+            log(8, "WKND-1", "1h"),
+        ];
+        let mut holidays = HolidayMap::new();
+        holidays.insert("2025-03-06".to_string(), "Some Holiday".to_string());
+        let range = DateRange {
+            from: NaiveDate::from_ymd_opt(2025, 3, 3).unwrap(),
+            to: NaiveDate::from_ymd_opt(2025, 3, 9).unwrap(),
+        };
+        let out = Calendar::render(range, tasks, &config(show_weekends), Some(holidays)).unwrap();
+        regex::Regex::new(r"\x1B\[[0-9;]*m")
+            .unwrap()
+            .replace_all(&out, "")
+            .into_owned()
+    }
+
+    #[test]
+    fn renders_week_table_layout() {
+        let expected = "\
++-----------+------------------+------------------------+--------------+----------------+
+|    Mon    |       Tue        |          Wed           |     Thu      |      Fri       |
++-----------+------------------+------------------------+--------------+----------------+
+|     3     |        4         |           5            |      6       |       7        |
+| PROJ-1    | PROJ-2 (4h)      | LONGPROJECT-12345 (6h) | Some Holiday | -              |
+| ---       | PROJ-3 (2h 30m)  | X-1 (3h)               |              | ---            |
+| total: 8h | ---              | ---                    |              | remaining: -8h |
+|           | total: 6.5h      | total: 9h              |              |                |
+|           | remaining: -1.5h | overtime: +1h          |              |                |
++-----------+------------------+------------------------+--------------+----------------+
+";
+        assert_eq!(render_week(false), expected);
+    }
+
+    #[test]
+    fn renders_week_table_layout_with_weekends() {
+        let expected = "\
++-----------+------------------+------------------------+--------------+----------------+----------------+-----+
+|    Mon    |       Tue        |          Wed           |     Thu      |      Fri       |      Sat       | Sun |
++-----------+------------------+------------------------+--------------+----------------+----------------+-----+
+|     3     |        4         |           5            |      6       |       7        |       8        |  9  |
+| PROJ-1    | PROJ-2 (4h)      | LONGPROJECT-12345 (6h) | Some Holiday | -              | WKND-1 (1h)    |  -  |
+| ---       | PROJ-3 (2h 30m)  | X-1 (3h)               |              | ---            | ---            |     |
+| total: 8h | ---              | ---                    |              | remaining: -8h | total: 1h      |     |
+|           | total: 6.5h      | total: 9h              |              |                | remaining: -7h |     |
+|           | remaining: -1.5h | overtime: +1h          |              |                |                |     |
++-----------+------------------+------------------------+--------------+----------------+----------------+-----+
+";
+        assert_eq!(render_week(true), expected);
+    }
+}
