@@ -26,6 +26,21 @@ fn default_show_remaining_per_day() -> bool {
     true
 }
 
+/// Normalize a Jira address to the bare host (and optional path) the API client expects:
+/// trims whitespace, the `https://`/`http://` scheme and trailing slashes.
+pub fn normalize_jira_host(raw: &str) -> String {
+    let raw = raw.trim();
+    let without_scheme = ["https://", "http://"]
+        .iter()
+        .find_map(|scheme| {
+            raw.get(..scheme.len())
+                .filter(|prefix| prefix.eq_ignore_ascii_case(scheme))
+                .map(|_| &raw[scheme.len()..])
+        })
+        .unwrap_or(raw);
+    without_scheme.trim_end_matches('/').to_string()
+}
+
 impl Config {
     fn file_path() -> Result<String> {
         let home = std::env::var("HOME").context("Failed to get home directory")?;
@@ -37,7 +52,12 @@ impl Config {
     pub fn load_existing() -> Result<Option<Self>> {
         let path = Self::file_path()?;
         match std::fs::File::open(&path) {
-            Ok(file) => Ok(Some(serde_json::from_reader(file)?)),
+            Ok(file) => {
+                let mut config: Config = serde_json::from_reader(file)?;
+                // Accept a hand-edited config with a full URL.
+                config.jira_url = normalize_jira_host(&config.jira_url);
+                Ok(Some(config))
+            }
             Err(_) => Ok(None),
         }
     }
@@ -64,15 +84,15 @@ impl Config {
 
     pub fn prompt() -> Result<Self> {
         println!(
-            "{}\nEnter Jira URL:",
+            "{}\nEnter Jira host (e.g. jira.your-company.com):",
             "Hello! :) Let's set up your Jira CLI configuration.".green()
         );
 
         let mut jira_url = String::new();
         std::io::stdin().read_line(&mut jira_url)?;
-        jira_url = jira_url.trim().to_string();
+        let jira_url = normalize_jira_host(&jira_url);
 
-        println!("Enter Jira token (Get from: {}/secure/ViewProfile.jspa?selectedTab=com.atlassian.pats.pats-plugin:jira-user-personal-access-tokens):", jira_url);
+        println!("Enter Jira token (Get from: https://{}/secure/ViewProfile.jspa?selectedTab=com.atlassian.pats.pats-plugin:jira-user-personal-access-tokens):", jira_url);
         let mut jira_token = String::new();
         std::io::stdin().read_line(&mut jira_token)?;
         jira_token = jira_token.trim().to_string();
@@ -86,5 +106,26 @@ impl Config {
             work_hours_per_day: default_work_hours_per_day(),
             show_remaining_per_day: default_show_remaining_per_day(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::normalize_jira_host;
+
+    #[test]
+    fn normalize_jira_host_strips_scheme_and_slashes() {
+        for input in [
+            "jira.example.com",
+            "https://jira.example.com",
+            "http://jira.example.com/",
+            "  HTTPS://jira.example.com//\n",
+        ] {
+            assert_eq!(normalize_jira_host(input), "jira.example.com", "{input:?}");
+        }
+        assert_eq!(
+            normalize_jira_host("https://example.com/jira/"),
+            "example.com/jira"
+        );
     }
 }

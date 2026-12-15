@@ -1,4 +1,4 @@
-use crate::config::Config;
+use crate::config::{normalize_jira_host, Config};
 use anyhow::Result;
 use colored::Colorize;
 
@@ -23,11 +23,7 @@ pub fn execute(mut config: Config, args: ConfigArgs) -> Result<()> {
         show_remaining_per_day,
     } = args;
     if let Some(raw_url) = url {
-        let clean_url = raw_url
-            .trim_end_matches('/')
-            .trim_start_matches("https://")
-            .trim_start_matches("http://");
-        config.jira_url = clean_url.to_string();
+        config.jira_url = normalize_jira_host(raw_url);
     }
 
     if let Some(token) = token {
