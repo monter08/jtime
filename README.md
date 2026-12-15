@@ -87,6 +87,28 @@ jtime w --prev
 jtime w -p
 ```
 
+### Shell completion
+
+JTime ships dynamic completion for every command: task keys (assigned to you or
+logged in the last weeks), days of the current month and ranges (`2-5`), times,
+months, Jira users for `peek`, and config values (e.g. Nager country codes).
+
+Enable it in your shell:
+
+```bash
+# zsh
+echo "source <(COMPLETE=zsh jtime)" >> ~/.zshrc
+
+# bash
+echo "source <(COMPLETE=bash jtime)" >> ~/.bashrc
+
+# fish
+echo "COMPLETE=fish jtime | source" >> ~/.config/fish/completions/jtime.fish
+```
+
+Task suggestions are cached for 6 hours (in the system temp dir) so that
+<kbd>Tab</kbd> stays fast.
+
 ### Add greeting (example in fish)
 If you want to see what you're working on every time you open your terminal, add the following to your ~/.config/fish/config.fish:
 

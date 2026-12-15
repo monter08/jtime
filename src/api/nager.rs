@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::string::ToString;
 
-const DEFAULT_NAGER_URL: &str = "https://date.nager.at";
+pub const DEFAULT_NAGER_URL: &str = "https://date.nager.at";
 const DEFAULT_NAGER_COUNTRY_CODE: &str = "PL";
 
 pub struct Nager {
@@ -68,6 +68,37 @@ impl Nager {
         } else {
             Err(anyhow::anyhow!("Failed to fetch holidays"))
         }
+    }
+
+    /// Countries supported by Nager, as `(country code, country name)` pairs.
+    pub fn available_countries(&self) -> Result<Vec<(String, String)>> {
+        #[derive(Deserialize, Serialize)]
+        struct Country {
+            #[serde(rename = "countryCode")]
+            country_code: String,
+            name: String,
+        }
+
+        let cache = Cache::new("nager_countries".to_string());
+        let countries: Vec<Country> = match cache.load()? {
+            Some(data) => serde_json::from_str(&data)?,
+            None => {
+                let response = self
+                    .client
+                    .get(self.build_url("/api/v3/AvailableCountries"))
+                    .send()?;
+                if !response.status().is_success() {
+                    anyhow::bail!("Failed to fetch countries");
+                }
+                let countries: Vec<Country> = response.json()?;
+                cache.save(&serde_json::to_string(&countries)?)?;
+                countries
+            }
+        };
+        Ok(countries
+            .into_iter()
+            .map(|c| (c.country_code, c.name))
+            .collect())
     }
 
     pub fn get_all_holidays_map(&self, year: String) -> Result<HolidayMap> {

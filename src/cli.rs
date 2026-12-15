@@ -1,4 +1,6 @@
+use crate::completion;
 use clap::{Parser, Subcommand};
+use clap_complete::engine::{ArgValueCandidates, ArgValueCompleter};
 
 #[derive(Parser)]
 #[command(
@@ -22,18 +24,22 @@ pub enum Commands {
     #[clap(alias = "l")]
     Log {
         /// Task identifier (eg. XX-1234)
+        #[arg(add = ArgValueCandidates::new(completion::tasks))]
         task: Option<String>,
 
         /// Day in this monh (eg. 2 or multiple days 2-5)
         /// Default is current day
         /// Example: 2
+        #[arg(add = ArgValueCompleter::new(completion::days))]
         day: Option<String>,
 
         /// Time spent (e.g. 1h30m)
         /// Default is 8h (asked interactively when the task is picked from the list)
+        #[arg(add = ArgValueCandidates::new(completion::times))]
         time: Option<String>,
 
         /// Comment for worklog (e.g. retro)
+        #[arg(add = ArgValueCandidates::new(completion::comments))]
         comment: Option<String>,
 
         /// Skip confirmation
@@ -41,15 +47,15 @@ pub enum Commands {
         yes: bool,
 
         /// Task but can be provided as option
-        #[arg(short = 'd', long = "day", value_name = "DAY")]
+        #[arg(short = 'd', long = "day", value_name = "DAY", add = ArgValueCompleter::new(completion::days))]
         option_day: Option<String>,
 
         /// Task but can be provided as option
-        #[arg(short = 't', long = "time", value_name = "TIME")]
+        #[arg(short = 't', long = "time", value_name = "TIME", add = ArgValueCandidates::new(completion::times))]
         option_time: Option<String>,
 
         /// Comment but can be provided as option
-        #[arg(short = 'c', long = "comment", value_name = "COMMENT")]
+        #[arg(short = 'c', long = "comment", value_name = "COMMENT", add = ArgValueCandidates::new(completion::comments))]
         option_comment: Option<String>,
     },
 
@@ -66,7 +72,7 @@ pub enum Commands {
         /// Month number (1-12)
         /// Default is current month
         /// Example: 2
-        #[clap(short, long)]
+        #[clap(short, long, add = ArgValueCandidates::new(completion::months))]
         month: Option<u32>,
     },
 
@@ -76,11 +82,12 @@ pub enum Commands {
     #[clap(alias = "p")]
     Peek {
         /// Jira username (eg. jan.kowalski)
+        #[arg(add = ArgValueCompleter::new(completion::users))]
         user: String,
 
         /// Month number (1-12)
         /// Default is current month
-        #[clap(short, long)]
+        #[clap(short, long, add = ArgValueCandidates::new(completion::months))]
         month: Option<u32>,
     },
 
@@ -104,7 +111,7 @@ pub enum Commands {
     #[clap(alias = "c")]
     Config {
         /// Jira URL
-        #[clap(long)]
+        #[clap(long, add = ArgValueCandidates::new(completion::jira_urls))]
         url: Option<String>,
 
         /// Jira token
@@ -112,11 +119,11 @@ pub enum Commands {
         token: Option<String>,
 
         /// Nager url
-        #[clap(long)]
+        #[clap(long, add = ArgValueCandidates::new(completion::nager_urls))]
         nager_url: Option<Option<String>>,
 
         /// Country code for nager
-        #[clap(long)]
+        #[clap(long, add = ArgValueCandidates::new(completion::country_codes))]
         nager_country_code: Option<Option<String>>,
 
         /// Show weekends
@@ -124,7 +131,7 @@ pub enum Commands {
         show_weekends: Option<bool>,
 
         /// Work hours per day (default: 8.0)
-        #[clap(long)]
+        #[clap(long, add = ArgValueCandidates::new(completion::work_hours))]
         work_hours_per_day: Option<f32>,
 
         /// Show remaining time per day in calendar (default: true)
