@@ -32,10 +32,18 @@ impl Config {
         Ok(format!("{}/.config/jtime/config.json", home))
     }
 
-    pub fn load() -> Result<Self> {
+    /// Load the saved configuration without ever prompting.
+    /// Returns `Ok(None)` when no configuration file exists yet.
+    pub fn load_existing() -> Result<Option<Self>> {
         let path = Self::file_path()?;
-        if let Ok(file) = std::fs::File::open(&path) {
-            let config: Config = serde_json::from_reader(file)?;
+        match std::fs::File::open(&path) {
+            Ok(file) => Ok(Some(serde_json::from_reader(file)?)),
+            Err(_) => Ok(None),
+        }
+    }
+
+    pub fn load() -> Result<Self> {
+        if let Some(config) = Self::load_existing()? {
             return Ok(config);
         }
 

@@ -110,6 +110,34 @@ impl Jira {
             .ok_or_else(|| anyhow::anyhow!("User key not found in response"))
     }
 
+    /// Search Jira users whose username, name or e-mail starts with `query`.
+    /// Returns `(username, display name)` pairs.
+    pub fn search_users(&self, query: &str) -> Result<Vec<(String, String)>> {
+        let mut url = reqwest::Url::parse(&self.build_url("/api/2/user/search"))?;
+        url.query_pairs_mut()
+            .append_pair("username", query)
+            .append_pair("maxResults", "20");
+        let response = self.client.get(url).bearer_auth(&self.token).send()?;
+
+        if !response.status().is_success() {
+            anyhow::bail!("Failed to search users: {}", response.status());
+        }
+        let users: Value = response.json()?;
+        Ok(users
+            .as_array()
+            .map(|users| {
+                users
+                    .iter()
+                    .filter_map(|user| {
+                        let name = user["name"].as_str()?.to_string();
+                        let display = user["displayName"].as_str().unwrap_or("").to_string();
+                        Some((name, display))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default())
+    }
+
     pub fn fetch_worklogs_for(&self, range: DateRange, user_id: String) -> Result<WorkLogList> {
         let url = self.build_url("/actonic-tb/1.0/api/worklogs/search-issues");
 
