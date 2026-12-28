@@ -65,6 +65,7 @@ pub enum Commands {
     /// Examples:
     ///   jtime month              current month
     ///   jtime month -m 2         February
+    ///   jtime month -m 12 --year 2026
     ///   jtime month --cache      use cached data
     #[command(alias = "m", verbatim_doc_comment)]
     Month {
@@ -75,6 +76,10 @@ pub enum Commands {
         /// Month number, 1-12 [default: current month]
         #[arg(short, long, add = ArgValueCandidates::new(completion::months))]
         month: Option<u32>,
+
+        /// Calendar year [default: current year]
+        #[arg(short, long)]
+        year: Option<i32>,
     },
 
     /// Show another user's monthly time logs (alias: p)
@@ -82,6 +87,7 @@ pub enum Commands {
     /// Examples:
     ///   jtime peek jan.kowalski
     ///   jtime peek jan.kowalski -m 2
+    ///   jtime peek jan.kowalski -m 12 --year 2026
     #[command(alias = "p", verbatim_doc_comment)]
     Peek {
         /// Jira username, e.g. jan.kowalski
@@ -91,6 +97,10 @@ pub enum Commands {
         /// Month number, 1-12 [default: current month]
         #[arg(short, long, add = ArgValueCandidates::new(completion::months))]
         month: Option<u32>,
+
+        /// Calendar year [default: current year]
+        #[arg(short, long)]
+        year: Option<i32>,
     },
 
     /// Show your weekly time logs (alias: w)
@@ -162,5 +172,46 @@ mod tests {
     #[test]
     fn cli_definition_is_valid() {
         Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn month_and_peek_accept_explicit_year() {
+        let cli = Cli::try_parse_from(["jtime", "month", "-m", "12", "--year", "2026", "--cache"])
+            .unwrap();
+        assert!(matches!(
+            cli.command,
+            Commands::Month {
+                month: Some(12),
+                year: Some(2026),
+                cache: true
+            }
+        ));
+        let cli = Cli::try_parse_from([
+            "jtime",
+            "peek",
+            "synthetic-user",
+            "-m",
+            "12",
+            "--year",
+            "2026",
+        ])
+        .unwrap();
+        assert!(matches!(
+            cli.command,
+            Commands::Peek {
+                month: Some(12),
+                year: Some(2026),
+                ..
+            }
+        ));
+        let cli = Cli::try_parse_from(["jtime", "month"]).unwrap();
+        assert!(matches!(
+            cli.command,
+            Commands::Month {
+                month: None,
+                year: None,
+                ..
+            }
+        ));
     }
 }

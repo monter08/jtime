@@ -7,7 +7,7 @@ use crate::{
 use anyhow::Result;
 
 use crate::api::Nager;
-use chrono::{Datelike, Utc};
+use chrono::Utc;
 
 pub fn execute(
     config: &Config,
@@ -16,15 +16,6 @@ pub fn execute(
     prev: &bool,
     use_cache: &bool,
 ) -> Result<()> {
-    let cache = Cache::new(if *prev { "previous" } else { "current" }.to_string());
-
-    if *use_cache {
-        if let Some(data) = cache.load()? {
-            println!("{}", data);
-            return Ok(());
-        }
-    }
-
     let today = Utc::now().date_naive();
     let date = if *prev {
         today - chrono::Duration::days(7)
@@ -33,17 +24,21 @@ pub fn execute(
     };
 
     let range = Calendar::range_days_for_week(date)?;
+    let cache = Cache::for_date_range("week", &range);
+    if *use_cache {
+        if let Some(data) = cache.load()? {
+            println!("{}", data);
+            return Ok(());
+        }
+    }
+
     let tasks = api.fetch_worklogs(range.clone())?;
+    let holidays = nager.get_holidays_for_range(&range)?;
 
     let actually_works = api.actually_works()?;
     let output = format!(
         "{}{}",
-        Calendar::render(
-            range,
-            tasks,
-            config,
-            Some(nager.get_all_holidays_map(Utc::now().year().to_string())?)
-        )?,
+        Calendar::render(range, tasks, config, Some(holidays))?,
         Calendar::works_on(actually_works)
     );
 

@@ -47,14 +47,21 @@ impl App {
                 let logged =
                     commands::log::execute(&self.api, &self.nager, task, time, day, comment, yes)?;
                 if logged {
-                    commands::month::execute(&self.config, &self.api, &self.nager, &false, &None)?;
+                    commands::month::execute(
+                        &self.config,
+                        &self.api,
+                        &self.nager,
+                        &false,
+                        &None,
+                        &None,
+                    )?;
                 }
             }
-            Commands::Month { cache, month } => {
-                commands::month::execute(&self.config, &self.api, &self.nager, cache, month)?
+            Commands::Month { cache, month, year } => {
+                commands::month::execute(&self.config, &self.api, &self.nager, cache, month, year)?
             }
-            Commands::Peek { user, month } => {
-                commands::peek::execute(&self.config, &self.api, &self.nager, user, month)?
+            Commands::Peek { user, month, year } => {
+                commands::peek::execute(&self.config, &self.api, &self.nager, user, month, year)?
             }
 
             Commands::Week { cache, prev } => {

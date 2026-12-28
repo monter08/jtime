@@ -37,7 +37,7 @@ impl Helper for Calendar {
 
         let last_sunday = last_day
             .checked_add_signed(Duration::days(
-                7 - last_day.weekday().num_days_from_sunday() as i64,
+                6 - last_day.weekday().num_days_from_monday() as i64,
             ))
             .ok_or_else(|| anyhow!("Failed to calculate Sunday date"))?;
 
@@ -53,7 +53,7 @@ impl Helper for Calendar {
 
         let sunday = date
             .checked_add_signed(Duration::days(
-                7 - date.weekday().num_days_from_sunday() as i64,
+                6 - date.weekday().num_days_from_monday() as i64,
             ))
             .ok_or_else(|| anyhow!("Failed to calculate Sunday date"))?;
 
@@ -64,10 +64,69 @@ impl Helper for Calendar {
     }
 }
 
+/// Resolve the requested month using one reference date, including an explicit year.
+pub fn selected_month_range(
+    today: NaiveDate,
+    month: Option<u32>,
+    year: Option<i32>,
+) -> Result<DateRange> {
+    Calendar::range_days_for_month(year.unwrap_or(today.year()), month.unwrap_or(today.month()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::Helper;
     use super::*;
+
+    fn date(year: i32, month: u32, day: u32) -> NaiveDate {
+        NaiveDate::from_ymd_opt(year, month, day).unwrap()
+    }
+
+    #[test]
+    fn sunday_does_not_add_an_extra_week() {
+        let range = Calendar::range_days_for_week(date(2026, 12, 27)).unwrap();
+        assert_eq!(range.from, date(2026, 12, 21));
+        assert_eq!(range.to, date(2026, 12, 27));
+        assert_eq!(range.days(true).len(), 7);
+    }
+
+    #[test]
+    fn all_days_in_the_same_week_have_the_same_range() {
+        for day in 28..=31 {
+            let range = Calendar::range_days_for_week(date(2026, 12, day)).unwrap();
+            assert_eq!(range.from, date(2026, 12, 28));
+            assert_eq!(range.to, date(2027, 1, 3));
+        }
+        for day in 1..=3 {
+            let range = Calendar::range_days_for_week(date(2027, 1, day)).unwrap();
+            assert_eq!(range.from, date(2026, 12, 28));
+            assert_eq!(range.to, date(2027, 1, 3));
+        }
+    }
+
+    #[test]
+    fn month_ending_on_sunday_does_not_add_a_row() {
+        let range = Calendar::range_days_for_month(2027, 1).unwrap();
+        assert_eq!(range.from, date(2026, 12, 28));
+        assert_eq!(range.to, date(2027, 1, 31));
+        assert_eq!(range.days(true).len(), 35);
+    }
+
+    #[test]
+    fn explicit_year_selects_previous_december_from_january() {
+        let today = date(2027, 1, 1);
+        let range = selected_month_range(today, Some(12), Some(2026)).unwrap();
+        assert_eq!(range.from, date(2026, 11, 30));
+        assert_eq!(range.to, date(2027, 1, 3));
+        assert_eq!(
+            selected_month_range(today, None, None).unwrap(),
+            Calendar::range_days_for_month(2027, 1).unwrap()
+        );
+        assert_eq!(
+            selected_month_range(today, Some(12), None).unwrap(),
+            Calendar::range_days_for_month(2027, 12).unwrap()
+        );
+    }
 
     #[test]
     fn test_range_days_for_month() {
