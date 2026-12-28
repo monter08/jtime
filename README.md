@@ -62,10 +62,17 @@ jtime m
 jtime m --month 2
 jtime m -m 2
 
-# Use cached data
+# View December 2026, even after the year changes
+jtime m -m 12 --year 2026
+
+# Use cached data for the selected date range
 jtime m --cache
 jtime m -c
 ```
+
+The month and year default to the current UTC month and year, as before. Use
+`--year` (or `-y`) to select a different year. It also works with
+`jtime peek USER -m 12 --year 2026`.
 
 ### View weekly logs
 

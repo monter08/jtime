@@ -1,10 +1,10 @@
 use crate::{
     api::{Jira, Nager},
     config::Config,
-    view::{helper::Helper, Calendar, Render},
+    view::{helper::selected_month_range, Calendar, Render},
 };
 use anyhow::Result;
-use chrono::{Datelike, Utc};
+use chrono::Utc;
 use colored::Colorize;
 
 pub fn execute(
@@ -13,11 +13,11 @@ pub fn execute(
     nager: &Nager,
     user: &str,
     month: &Option<u32>,
+    year: &Option<i32>,
 ) -> Result<()> {
-    let year = Utc::now().year();
-    let month = month.unwrap_or_else(|| Utc::now().month());
-    let range = Calendar::range_days_for_month(year, month)?;
+    let range = selected_month_range(Utc::now().date_naive(), *month, *year)?;
     let tasks = api.fetch_worklogs_for(range.clone(), api.get_user_key(user)?)?;
+    let holidays = nager.get_holidays_for_range(&range)?;
 
     println!(
         "{}",
@@ -25,12 +25,7 @@ pub fn execute(
     );
     println!(
         "{}",
-        Calendar::render(
-            range,
-            tasks,
-            config,
-            Some(nager.get_all_holidays_map(year.to_string())?)
-        )?
+        Calendar::render(range, tasks, config, Some(holidays))?
     );
     Ok(())
 }
